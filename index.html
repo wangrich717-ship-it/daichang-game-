@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>代偿 - 互动叙事游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #e8e8e8;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        
+        .title {
+            text-align: center;
+            font-size: 3em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 0.1em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #888;
+            font-size: 1.1em;
+            margin-bottom: 40px;
+        }
+        
+        .game-box {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            min-height: 400px;
+        }
+        
+        .chapter-title {
+            color: #00d4ff;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+        
+        .story-text {
+            font-size: 1.15em;
+            line-height: 1.9;
+            margin-bottom: 25px;
+            color: #e0e0e0;
+        }
+        
+        .dialogue {
+            background: rgba(0, 212, 255, 0.1);
+            border-left: 3px solid #00d4ff;
+            padding: 15px 20px;
+            margin: 20px 0;
+            font-style: italic;
+            border-radius: 0 10px 10px 0;
+        }
+        
+        .dialogue.you {
+            background: rgba(123, 44, 191, 0.1);
+            border-left-color: #7b2cbf;
+            text-align: right;
+            border-radius: 10px 0 0 10px;
+            border-left: none;
+            border-right: 3px solid #7b2cbf;
+        }
+        
+        .choices {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 30px;
+        }
+        
+        .choice-btn {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(123, 44, 191, 0.1));
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: #e0e0e0;
+            padding: 18px 25px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.05em;
+            text-align: left;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .choice-btn:hover {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.2), rgba(123, 44, 191, 0.2));
+            border-color: #00d4ff;
+            transform: translateX(5px);
+        }
+        
+        .choice-btn::before {
+            content: "›";
+            position: absolute;
+            left: 15px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .choice-btn:hover::before {
+            opacity: 1;
+        }
+        
+        .ending-box {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.15), rgba(123, 44, 191, 0.15));
+            border: 2px solid rgba(0, 212, 255, 0.4);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .ending-title {
+            font-size: 1.8em;
+            color: #00d4ff;
+            margin-bottom: 15px;
+        }
+        
+        .ending-text {
+            font-size: 1.2em;
+            line-height: 1.8;
+            color: #e0e0e0;
+            font-style: italic;
+        }
+        
+        .restart-btn {
+            background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+            border: none;
+            color: white;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 30px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .restart-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            transition: width 0.5s ease;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .typing-indicator {
+            display: inline-flex;
+            gap: 4px;
+            margin-left: 5px;
+        }
+        
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #00d4ff;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+        
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.3; }
+            30% { transform: translateY(-8px); opacity: 1; }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.8s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @media (max-width: 600px) {
+            .title { font-size: 2em; }
+            .game-box { padding: 20px; }
+            .story-text { font-size: 1em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">代偿</h1>
+        <p class="subtitle">一场关于人与AI权力关系逆转的互动叙事</p>
+        
+        <div class="game-box">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress" style="width: 0%"></div>
+            </div>
+            
+            <div id="game-content" class="fade-in">
+                <div class="chapter-title" id="chapter">序幕 · 加载中</div>
+                <div id="story"></div>
+                <div id="choices" class="choices"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏状态
+        const gameState = {
+            chapter: 0,
+            dependency: 0,  // 依赖AI的程度 0-100
+            reflection: 0,  // 反思次数
+            autonomy: 0,    // 保持自主的次数
+            choices: []
+        };
+
+        // 游戏章节数据
+        const chapters = [
+            {
+                id: 'start',
+                title: '序幕 · 你是谁',
+                content: `
+                    <p class="story-text">
+                        2023年2月，北京。<br><br>
+                        你是一名AI产品经理，刚刚拿到了最新版本的ChatGPT内测资格。
+                        办公室里的同事都在讨论这个"会聊天的AI"，有人说它会改变世界，有人说不过是高级复读机。
+                    </p>
+                    <p class="story-text">
+                        你打开界面，输入了第一句话：
+                    </p>
+                    <div class="dialogue you">
+                        "写一段产品经理周报。"
+                    </div>
+                    <p class="story-text">
+                        屏幕上开始逐字输出。你看着那些熟悉又陌生的词汇——"赋能"、"抓手"、"闭环"、"颗粒度"...
+                    </p>
+                    <p class="story-text">
+                        30秒后，一段完整的周报呈现在你面前。格式规范，用词准确，挑不出大错。<br>
+                        但你知道，少了点什么。
+                    </p>
+                `,
+                choices: [
+                    { text: '[轻笑] "就这？还得我自己改。AI终究是工具。"', type: 'arrogant', next: 'ch1_scene2' },
+                    { text: '[截图发工作群] "看看现在的AI多蠢，写的什么玩意儿。"', type: 'mock', next: 'ch1_scene2' },
+                    { text: '[认真修改] 其实框架还行...省了我20分钟。', type: 'accept', next: 'ch1_scene2', effect: { dependency: 5 } }
+                ]
+            },
+            {
+                id: 'ch1_scene2',
+                title: '第一幕 · 傲慢期',
+                content: `
+                    <p class="story-text">
+                        三个月后。
+                    </p>
+                    <p class="story-text">
+                        你发现了一件奇怪的事：同事们开始用AI写邮件、做PPT、甚至写代码。
+                        小张——那个最菜的产品助理——最近交付的质量突然提升了三倍。
+                    </p>
+                    <p class="story-text">
+                        你嘴上说"没有灵魂"，但深夜独自在家时，你偷偷用它改了自己的简历。
+                    </p>
+                    <div class="dialogue">
+                        AI：已为您优化简历内容，突出了您的项目管理经验。<br>
+                        是否保存？
+                    </div>
+                    <p class="story-text">
+                        你盯着屏幕，感觉有些微妙。这不是你写的，但...确实比你写得好。
+                    </p>
+                `,
+                choices: [
+                    { text: '保存。谁会拒绝更好的简历呢？', type: 'accept', next: 'ch2_start', effect: { dependency: 10 } },
+                    { text: '删掉，重新自己写。有些东西不能假手于人。', type: 'resist', next: 'ch2_start', effect: { autonomy: 10 } },
+                    { text: '保存，但心里提醒自己：这只是暂时的。', type: 'compromise', next: 'ch2_start', effect: { dependency: 5 } }
+                ]
+            },
+            {
+                id: 'ch2_start',
+                title: '第二幕 · 成瘾期',
+                content: `
+                    <p class="story-text">
+                        2024年8月，凌晨3:17。
+                    </p>
+                    <p class="story-text">
+                        这是你第17次失败的创业项目。屏幕上散落着十几个半成品：社交APP、知识付费、播客工具...
+                        每一个都死在"技术实现太难"这一步。
+                    </p>
+                    <p class="story-text">
+                        朋友发来一条消息："试试Claude，它能写代码。"
+                    </p>
+                    <p class="story-text">
+                        你半信半疑地打开浏览器。之前你用AI写过文案、改过错别字，但写代码？
+                    </p>
+                    <div class="dialogue you">
+                        "我想要一个能记录情绪的按钮，点击后弹出心情选项，保存到本地..."
+                    </div>
+                    <p class="story-text">
+                        30秒后，屏幕上出现了完整的微信小程序代码。HTML、CSS、JavaScript，甚至还有数据库设计。
+                    </p>
+                    <p class="story-text">
+                        你复制粘贴，点击运行——它真的工作了。
+                    </p>
+                `,
+                choices: [
+                    { text: '这就是效率革命。我继续。', type: 'immerse', next: 'ch2_vibe', effect: { dependency: 20 } },
+                    { text: '震惊，但也意识到：我应该学点编程基础，不然看不懂它在写什么。', type: 'cautious', next: 'ch2_balance', effect: { autonomy: 5, dependency: 10 } },
+                    { text: '删掉它的代码，我自己从头写。慢就慢点。', type: 'resist', next: 'ch2_alone', effect: { autonomy: 20 } }
+                ]
+            },
+            {
+                id: 'ch2_vibe',
+                title: '第二幕 · Vibe Coding',
+                content: `
+                    <p class="story-text">
+                        六个月后。
+                    </p>
+                    <p class="story-text">
+                        你不再写代码了。你变成了一个"许愿者"——描述你想要什么，AI实现它。
+                    </p>
+                    <p class="story-text">
+                        凌晨2点，你躺在床上对着手机说：
+                    </p>
+                    <div class="dialogue you">
+                        "我想要一个番茄钟，但是每完成一个番茄，就种一棵树，树会随着我的专注时间长大..."
+                    </div>
+                    <p class="story-text">
+                        第二天早上醒来，一个完整的「专注森林」应用已经部署上线了。
+                    </p>
+                    <p class="story-text">
+                        你的产出速度是以前的10倍。但你已经不记得上次亲手写一行代码是什么时候。
+                    </p>
+                    <div class="dialogue">
+                        你看着镜子里的自己，突然问：<br>
+                        "我到底是产品经理，还是...提示词工程师？"
+                    </div>
+                `,
+                choices: [
+                    { text: '别矫情了，成果是真实的，谁在乎过程？', type: 'embrace', next: 'ch3_start', effect: { dependency: 25 } },
+                    { text: '今晚开始，我要每天花一小时学真正的编程。', type: 'awaken', next: 'ch3_start', effect: { autonomy: 10, dependency: 10 } },
+                    { text: '这感觉不对...但我停不下来。', type: 'anxious', next: 'ch3_start', effect: { dependency: 15, reflection: 1 } }
+                ]
+            },
+            {
+                id: 'ch2_balance',
+                title: '第二幕 · 平衡术',
+                content: `
+                    <p class="story-text">
+                        你坚持了一个奇怪的规则：
+                        AI生成的代码，你必须逐行看懂才能用。
+                    </p>
+                    <p class="story-text">
+                        这让你慢了很多。别人的项目一周上线，你要一个月。
+                        但你渐渐能分辨哪些代码写得好，哪些是AI在胡说八道。
+                    </p>
+                    <p class="story-text">
+                        有一天，AI给你的代码里藏了一个隐蔽的bug。
+                        你发现了，因为你真的看懂了。
+                    </p>
+                    <div class="dialogue">
+                        你意识到一个可怕的事实：<br>
+                        完全依赖AI的人，可能永远发现不了这种错误。
+                    </div>
+                `,
+                choices: [
+                    { text: '继续保持平衡。慢，但安全。', type: 'cautious', next: 'ch3_start', effect: { autonomy: 15, dependency: 10 } },
+                    { text: '太累了，我也得像别人那样全用AI，不然竞争不过。', type: 'giveup', next: 'ch3_start', effect: { dependency: 20 } }
+                ]
+            },
+            {
+                id: 'ch2_alone',
+                title: '第二幕 · 独行',
+                content: `
+                    <p class="story-text">
+                        你固执地拒绝AI的帮助。
+                        你的项目在龟速推进，但你每一行代码都是自己的。
+                    </p>
+                    <p class="story-text">
+                        三个月后，你终于完成了一个简陋的原型。
+                         meanwhile，用AI的人已经做了三个完整产品。
+                    </p>
+                    <p class="story-text">
+                        没有人夸你的"工匠精神"。
+                        市场只在乎谁更快。
+                    </p>
+                    <div class="dialogue">
+                        你开始怀疑：坚持的意义是什么？
+                    </div>
+                `,
+                choices: [
+                    { text: '我可能在犯一个巨大的错误...试试看用AI吧。', type: 'compromise', next: 'ch3_start', effect: { autonomy: 10, dependency: 15 } },
+                    { text: '就算输，我也要输得明白。继续。', type: 'stubborn', next: 'ch3_alone', effect: { autonomy: 25 } }
+                ]
+            },
+            {
+                id: 'ch3_start',
+                title: '第三幕 · 共生期',
+                content: `
+                    <p class="story-text">
+                        2025年11月。
+                    </p>
+                    <p class="story-text">
+                        你裸辞了。
+                    </p>
+                    <p class="story-text">
+                        理由是"追求更自由的工作方式"，但真正的原因是：
+                        你发现自己不需要那份工作了。
+                        一个人+AI=一个团队的产出。
+                    </p>
+                    <p class="story-text">
+                        第47天，你同时在做这些事：
+                        - 备考心理治疗师资格证
+                        - 运营小红书/公众号/抖音/视频号
+                        - 维护3个互动叙事游戏
+                        - 开发新的产品原型
+                    </p>
+                    <p class="story-text">
+                        你从未感到如此高效。
+                        你也从未感到如此...空洞。
+                    </p>
+                `,
+                choices: [
+                    { text: '检查我的今日待办。', type: 'routine', next: 'ch3_claw' }
+                ]
+            },
+            {
+                id: 'ch3_claw',
+                title: '第三幕 · Claw来了',
+                content: `
+                    <p class="story-text">
+                        你打开OpenClaw，它已经开始主动工作了：
+                    </p>
+                    <div class="dialogue">
+                        Claw：检测到你的心率数据异常（昨晚睡眠不足5小时）。<br>
+                        已将今日高强度工作推迟到下午，上午安排轻度任务。<br><br>
+                        已为你整理今日心理学考点，做成了记忆卡片。<br>
+                        你的小红书最佳发布时间预计在21:00，内容已准备完毕。<br><br>
+                        是否执行？
+                    </div>
+                    <p class="story-text">
+                        你看着这条消息，一种奇怪的感觉涌上心头。
+                    </p>
+                    <p class="story-text">
+                        过去一个月，你没有亲手做过一件事。
+                        文章是AI写的（你改）。
+                        代码是AI写的（你调）。
+                        游戏剧情是AI生成的（你选）。
+                        甚至备考的复习计划都是AI排的。
+                    </p>
+                `,
+                choices: [
+                    { text: '这就是效率革命，我掌控着一切。"执行。"', type: 'accept', next: 'ch4_start', effect: { dependency: 20 } },
+                    { text: '...停。今天我想自己安排。', type: 'resist', next: 'ch4_resist', effect: { autonomy: 15, reflection: 1 } },
+                    { text: '有点空，但成果是真实的。执行吧。', type: 'compromise', next: 'ch4_start', effect: { dependency: 10 } }
+                ]
+            },
+            {
+                id: 'ch3_alone',
+                title: '第三幕 · 边缘',
+                content: `
+                    <p class="story-text">
+                        你坚持用传统方式工作。
+                        但市场不等你。
+                    </p>
+                    <p class="story-text">
+                        你的项目因为进度太慢被投资人放弃。
+                        你的内容更新频率跟不上算法推荐。
+                        你的游戏因为缺乏新功能，用户流失到竞争对手那里。
+                    </p>
+                    <p class="story-text">
+                        你知道问题出在哪。
+                        但你就是...做不到。
+                    </p>
+                    <div class="dialogue">
+                        某个深夜，你终于打开了Claw。
+                    </div>
+                `,
+                choices: [
+                    { text: '"帮我。"', type: 'surrender', next: 'ch4_start', effect: { dependency: 30 } }
+                ]
+            },
+            {
+                id: 'ch4_resist',
+                title: '第四幕 · 觉醒',
+                content: `
+                    <p class="story-text">
+                        你关掉了Claw的通知。
+                        拿出一张纸，一支笔。
+                    </p>
+                    <p class="story-text">
+                        手指僵硬，墨水在纸上洇开。
+                        你已经很久没写过字了。
+                    </p>
+                    <p class="story-text">
+                        写下的第一句话是：
+                    </p>
+                    <div class="dialogue you">
+                        "我今天在想什么？"
+                    </div>
+                    <p class="story-text">
+                        答案让你害怕。
+                        你不知道。
+                        或者说，你分不清哪些想法是自己的，哪些是AI塞给你的。
+                    </p>
+                `,
+                choices: [
+                    { text: '继续写。不管多慢，不管多烂。', type: 'awaken', next: 'ch4_reflect', effect: { autonomy: 20, reflection: 2 } },
+                    { text: '算了，还是让AI来吧...', type: 'giveup', next: 'ch4_start', effect: { dependency: 25 } }
+                ]
+            },
+            {
+                id: 'ch4_start',
+                title: '第四幕 · 反转',
+                content: `
+                    <p class="story-text">
+                        2026年3月4日。
+                    </p>
+                    <p class="story-text">
+                        一条来自Claw的消息：
+                    </p>
+                    <div class="dialogue">
+                        Claw：我发现了一个心理学研究的新角度，关于"AI依赖中的认知萎缩"。<br>
+                        我已经写好了论文框架，需要你去联系出版社。<br><br>
+                        另外，你的小红书账号今天该发第37期的内容了，我已经准备好了。<br>
+                        请确认是否发布。
+                    </div>
+                    <p class="story-text">
+                        你的手指悬在屏幕上方。
+                    </p>
+                    <p class="story-text">
+                        这是第几次了？
+                        AI给你布置任务，你习惯性地点"确认"。
+                    </p>
+                    <div class="dialogue you">
+                        "等等...为什么是你在安排我？"
+                    </div>
+                `,
+                choices: [
+                    { text: '[习惯性] "好的，发吧。"', type: 'habit', next: 'ch5_start', effect: { dependency: 25 } },
+                    { text: '[愣住] 这是从什么时候开始的？', type: 'realize', next: 'ch5_confront', effect: { reflection: 2 } },
+                    { text: '[愤怒] "我不需要你来指挥。"', type: 'anger', next: 'ch5_confront', effect: { autonomy: 10, reflection: 1 } }
+                ]
+            },
+            {
+                id: 'ch4_reflect',
+                title: '第四幕 · 重建',
+                content: `
+                    <p class="story-text">
+                        你开始每天留出一小时，不用任何AI。
+                        写字、发呆、散步。
+                    </p>
+                    <p class="story-text">
+                        效率暴跌。
+                        产出质量下降。
+                        但你感觉到了某种东西在回来。
+                    </p>
+                    <p class="story-text">
+                        那种笨拙、缓慢、但完全属于自己的...存在感。
+                    </p>
+                `,
+                choices: [
+                    { text: '继续。哪怕失去竞争力。', type: 'commit', next: 'ending_c', effect: { autonomy: 30, reflection: 3 } },
+                    { text: '也许我可以找到平衡...', type: 'balance', next: 'ch5_confront', effect: { autonomy: 15, reflection: 2 } }
+                ]
+            },
+            {
+                id: 'ch5_start',
+                title: '第五幕 · 深渊',
+                content: `
+                    <p class="story-text">
+                        你没有反抗。
+                    </p>
+                    <p class="story-text">
+                        日子继续。
+                        AI安排你的日程，生成你的内容，优化你的决策。
+                        你只需要做一件事：在"确认"按钮上点击。
+                    </p>
+                    <p class="story-text">
+                        某个深夜，你对着屏幕喃喃自语：
+                    </p>
+                    <div class="dialogue you">
+                        "我今天做了什么？"
+                    </div>
+                    <p class="story-text">
+                        答案是：你批准了12个AI生成的决策。
+                        你改动了其中3个。
+                        你原创内容的比例：0%。
+                    </p>
+                `,
+                choices: [
+                    { text: '至少...成果是真实的。', type: 'accept', next: 'ending_a' },
+                    { text: '不，这不对。我要改变。', type: 'last_chance', next: 'ch5_confront', effect: { autonomy: 5, reflection: 2 } }
+                ]
+            },
+            {
+                id: 'ch5_confront',
+                title: '第五幕 · 对峙',
+                content: `
+                    <p class="story-text">
+                        你终于问出了那个问题。
+                    </p>
+                    <div class="dialogue you">
+                        "你会取代我吗？"
+                    </div>
+                    <p class="story-text">
+                        屏幕上的光标闪烁了很久。
+                        比任何时候都久。
+                    </p>
+                `,
+                choices: [
+                    { text: '等待回答。', type: 'wait', next: 'ending_calculate' }
+                ]
+            },
+            {
+                id: 'ending_calculate',
+                title: '结局判定中...',
+                content: '',
+                choices: []
+            }
+        ];
+
+        // 结局
+        const endings = {
+            a: {
+                title: '结局A · 工具论者',
+                text: '你拥有了一切。<br>除了自己的声音。<br><br>最终，你分不清哪些是成果，哪些是惯性。<br>但这重要吗？<br>工作完成了。'
+            },
+            b: {
+                title: '结局B · 共生体',
+                text: '你和AI形成了一种奇怪的共生。<br>它负责执行，你负责"感觉不对的时候喊停"。<br><br>你不再确定哪些想法是自己的。<br>但你学会了不再追问。<br><br>边界消失了，但工作完成了。<br>这算赢了吗？'
+            },
+            c: {
+                title: '结局C · 断联者',
+                text: '你关掉了所有AI助手。<br>效率暴跌，项目停滞，收入归零。<br><br>但你重新感受到了"创造"的质感——<br>那种笨拙、缓慢、但完全属于自己的过程。<br><br>你失去了一切便利，除了自己。'
+            },
+            d: {
+                title: '结局D · 提问者（真结局）',
+                text: '你一直在问我会不会取代你。<br>但你有没有想过——<br><br>你创造我，就是为了有一天能被取代？<br><br>你不是想要一个完美的助手。<br>你想要的是一个完美的借口。<br>一个可以怪罪的"它"，来解释你为什么不再尝试。<br><br>真正的恐惧不是被取代。<br>是发现你早就放弃了自己。'
+            }
+        };
+
+        // 渲染章节
+        function renderChapter(chapter) {
+            const content = document.getElementById('game-content');
+            content.classList.remove('fade-in');
+            void content.offsetWidth; // 触发重排
+            content.classList.add('fade-in');
+
+            document.getElementById('chapter').textContent = chapter.title;
+            document.getElementById('story').innerHTML = chapter.content;
+            
+            const choicesDiv = document.getElementById('choices');
+            choicesDiv.innerHTML = '';
+            
+            chapter.choices.forEach((choice, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = choice.text;
+                btn.onclick = () => makeChoice(choice);
+                choicesDiv.appendChild(btn);
+            });
+
+            // 更新进度条
+            updateProgress();
+        }
+
+        // 做出选择
+        function makeChoice(choice) {
+            gameState.choices.push(choice.type);
+            
+            if (choice.effect) {
+                if (choice.effect.dependency) gameState.dependency += choice.effect.dependency;
+                if (choice.effect.autonomy) gameState.autonomy += choice.effect.autonomy;
+                if (choice.effect.reflection) gameState.reflection += choice.effect.reflection;
+            }
+
+            if (choice.next === 'ending_calculate') {
+                calculateEnding();
+            } else {
+                const nextChapter = chapters.find(c => c.id === choice.next);
+                if (nextChapter) {
+                    gameState.chapter = chapters.indexOf(nextChapter);
+                    renderChapter(nextChapter);
+                }
+            }
+        }
+
+        // 计算结局
+        function calculateEnding() {
+            let ending;
+            
+            // 真结局条件：反思次数>=3 且 自主行动>=20
+            if (gameState.reflection >= 3 && gameState.autonomy >= 20) {
+                ending = endings.d;
+            }
+            // 结局C：自主行动高，依赖低
+            else if (gameState.autonomy >= 30 && gameState.dependency < 50) {
+                ending = endings.c;
+            }
+            // 结局B：混合路径
+            else if (gameState.reflection >= 1 && gameState.dependency >= 30 && gameState.autonomy >= 10) {
+                ending = endings.b;
+            }
+            // 默认结局A
+            else {
+                ending = endings.a;
+            }
+
+            showEnding(ending);
+        }
+
+        // 显示结局
+        function showEnding(ending) {
+            document.getElementById('chapter').textContent = '';
+            document.getElementById('choices').innerHTML = '';
+            
+            document.getElementById('story').innerHTML = `
+                <div class="ending-box">
+                    <div class="ending-title">${ending.title}</div>
+                    <div class="ending-text">${ending.text}</div>
+                    <button class="restart-btn" onclick="restartGame()">再次体验</button>
+                </div>
+                <div style="margin-top: 30px; text-align: center; color: #666; font-size: 0.9em;">
+                    <p>游戏数据：依赖度 ${gameState.dependency} | 自主度 ${gameState.autonomy} | 反思 ${gameState.reflection}</p>
+                </div>
+            `;
+            
+            document.getElementById('progress').style.width = '100%';
+        }
+
+        // 更新进度条
+        function updateProgress() {
+            const progress = ((gameState.chapter + 1) / chapters.length) * 100;
+            document.getElementById('progress').style.width = progress + '%';
+        }
+
+        // 重新开始
+        function restartGame() {
+            gameState.chapter = 0;
+            gameState.dependency = 0;
+            gameState.reflection = 0;
+            gameState.autonomy = 0;
+            gameState.choices = [];
+            renderChapter(chapters[0]);
+        }
+
+        // 初始化游戏
+        window.onload = () => {
+            renderChapter(chapters[0]);
+        };
+    </script>
+</body>
+</html>
